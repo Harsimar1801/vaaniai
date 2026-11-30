@@ -111,10 +111,13 @@ export function LiveLocation({ session, savedLocality, refresh, onChange, onUpda
   const radius = state?.radius_km ?? 5
   const radii = [...new Set([1, 2, 5, 10, 25, 50, radius])].sort((a, b) => a - b)
   return <section className="panel call-side" aria-labelledby="live-location">
-    <h2 id="live-location">Location</h2>
+    <div className="card-top">
+      <h2 id="live-location">Location</h2>
+      <span className="status-pill">{radius} km radius</span>
+    </div>
     <p>{state?.current?.display_name ?? 'Choose a location for this call.'}</p>
     {state?.current?.source === 'gps' && <p>Approximate to {Math.ceil((state.current.accuracy_m ?? 0) / 100) / 10} km.</p>}
-    <form onSubmit={event => {
+    <form className="composer" onSubmit={event => {
       event.preventDefault()
       if (query.trim() && !busy) void update({action: 'lookup', query: query.trim()})
     }}>
@@ -124,21 +127,23 @@ export function LiveLocation({ session, savedLocality, refresh, onChange, onUpda
     </form>
     <p>Lookup sends public place names or PIN codes to the configured map provider. Browser location shares an approximate position with Vaani. Weather lookups share the approximate point with Open-Meteo. Nearby business searches share the search center and radius with the configured Overpass map service.</p>
     <div className="actions">
-      <button className="secondary" disabled={!state || busy} onClick={locate}>Use my location</button>
-      {savedLocality && <button className="secondary" disabled={!state || busy}
+      <button type="button" className="secondary" disabled={!state || busy} onClick={locate}>Use my location</button>
+      {savedLocality && <button type="button" className="secondary" disabled={!state || busy}
         onClick={() => void update({action: 'lookup', query: savedLocality, source: 'saved'})}>Use saved locality</button>}
     </div>
-    {pending && <div>
+    {pending && <div className="preferences-stack">
       <p>{pending.query}</p>
       <p role="status">{lookupMessages[pending.status]}</p>
-      {pending.candidates.map((candidate, index) => <button className="secondary" type="button"
-        key={candidate.display_name} disabled={busy} onClick={() => void update({action: 'confirm', candidate: index})}>
-        {candidate.display_name}
-      </button>)}
-      {pending.status !== 'choose' && <button type="button" className="secondary" disabled={busy}
-        onClick={() => void update({action: 'lookup', query: pending.query, source: pending.source})}>Look up this name</button>}
-      <button type="button" className="secondary" disabled={busy}
-        onClick={() => void update({action: 'confirm'})}>Use name without map match</button>
+      <div className="actions">
+        {pending.candidates.map((candidate, index) => <button className="secondary" type="button"
+          key={candidate.display_name} disabled={busy} onClick={() => void update({action: 'confirm', candidate: index})}>
+          {candidate.display_name}
+        </button>)}
+        {pending.status !== 'choose' && <button type="button" className="secondary" disabled={busy}
+          onClick={() => void update({action: 'lookup', query: pending.query, source: pending.source})}>Look up this name</button>}
+        <button type="button" className="secondary" disabled={busy}
+          onClick={() => void update({action: 'confirm'})}>Use name without map match</button>
+      </div>
     </div>}
     {(state?.current?.attribution || pending?.candidates.some(place => place.attribution)) &&
       <a className="text-link" href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a>}
@@ -147,6 +152,6 @@ export function LiveLocation({ session, savedLocality, refresh, onChange, onUpda
       {radii.map(value => <option key={value} value={value}>{value} km</option>)}
     </select></label>
     <p>Radius uses straight-line distance.</p>
-    <p role="status">{notice || (busy ? 'Updating location…' : '')}</p>
+    {(notice || busy) && <p role="status">{notice || 'Updating location…'}</p>}
   </section>
 }

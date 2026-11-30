@@ -32,5 +32,7 @@ test('live call supports GPS denial, GPS permission and session radius changes',
   await expect(page.getByLabel('Search radius')).toHaveValue('10')
   await expect(page.getByText('Approximate browser location', {exact:true})).toBeVisible()
   await page.getByRole('button', {name:'End call'}).click()
+  await expect(page.getByRole('heading', {name:'Thanks for talking with Vaani.'})).toBeVisible()
+  await page.getByRole('link', {name:'Return to home'}).click()
   await expect(page).toHaveURL(/#home$/)
 })

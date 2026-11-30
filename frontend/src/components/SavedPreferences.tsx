@@ -57,19 +57,24 @@ export function SavedPreferences({saved, topics, onChange}:Props) {
   }
   function edit(patch:Partial<Preferences>) { setConsent(false); setDraft({...draft,...patch}) }
   return <section className="panel preferences" aria-label="Browser personalization">
-    <h3 ref={title} tabIndex={-1}>Browser preferences</h3>
-    <p>{saved ? 'Personalization is enabled on this browser.' : 'Guest access is active.'}</p>
+    <div className="preferences-head">
+      <div>
+        <h3 ref={title} tabIndex={-1}>Browser preferences</h3>
+        <p className="muted">{saved ? 'Personalization is enabled on this browser.' : 'Guest access is active.'}</p>
+      </div>
+      <span className="status-pill">{saved ? 'Saved locally' : 'Guest access active'}</span>
+    </div>
     <button type="button" className="secondary" aria-expanded={open} onClick={() => {
       reset(saved); setMessage(''); setOpen(!open)
     }}>{open ? 'Close preferences' : 'Review browser preferences'}</button>
     {open && <form onSubmit={e=>{e.preventDefault(); void submit()}}>
-      <fieldset disabled={busy}><legend>Saved across calls on this browser</legend>
-      <p>Anyone using this browser can read or change these preferences. Vaani saves only the fields you approve below, with consent dates. Call history and audio stay out of this profile.</p>
-      <label>Preferred name<input value={draft.name ?? ''} maxLength={80} onChange={e=>edit({name:e.target.value || null})}/></label>
+      <fieldset className="preferences-stack" disabled={busy}><legend>Saved across calls on this browser</legend>
+      <p className="muted">Anyone using this browser can read or change these preferences. Vaani saves only the fields you approve below, with consent dates. Call history and audio stay out of this profile.</p>
+      <label>Preferred name<input value={draft.name ?? ''} maxLength={80} placeholder="Optional greeting name" onChange={e=>edit({name:e.target.value || null})}/></label>
       <label>Saved language<select value={draft.language ?? ''} onChange={e=>edit({language:(e.target.value || null) as Language|null})}>
         <option value="">No preference</option>{languages.map(([code,label])=><option key={code} value={code}>{label}</option>)}
       </select></label>
-      <label>Saved locality<input value={draft.locality ?? ''} maxLength={80} onChange={e=>edit({locality:e.target.value || null})}/></label>
+      <label>Saved locality<input value={draft.locality ?? ''} maxLength={80} placeholder="e.g. Velachery, Chennai" onChange={e=>edit({locality:e.target.value || null})}/></label>
       <fieldset><legend>Approved keywords ({draft.keywords.length}/20)</legend><div className="topics">
         {topics.map(topic=><label className="check" key={topic}><input type="checkbox" checked={draft.keywords.includes(topic)}
           disabled={draft.keywords.length >= 20 && !draft.keywords.includes(topic)} onChange={e=>edit({keywords:e.target.checked ?
@@ -77,11 +82,15 @@ export function SavedPreferences({saved, topics, onChange}:Props) {
       {erase ? <p>Confirm to erase all saved preferences and return to guest mode.</p> :
         <label className="check"><input type="checkbox" checked={consent} onChange={e=>setConsent(e.target.checked)}/>
           I approve saving these exact preferences for future calls.</label>}
-      <button className="primary" disabled={!erase && !consent}>{erase ? 'Confirm erasure' : 'Confirm and save'}</button>
-      <button type="button" className="secondary" onClick={()=>{reset(saved);setMessage('Changes discarded.')}}>Cancel changes</button>
-      {saved && !erase && <><button type="button" onClick={()=>setErase('disable')}>Disable saved personalization</button>
-        <button type="button" onClick={()=>setErase('delete')}>Delete saved profile</button></>}
+      <div className="actions">
+        <button className="primary" disabled={!erase && !consent}>{erase ? 'Confirm erasure' : 'Confirm and save'}</button>
+        <button type="button" className="secondary" onClick={()=>{reset(saved);setMessage('Changes discarded.')}}>Cancel changes</button>
+        {saved && !erase && <>
+          <button type="button" className="secondary" onClick={()=>setErase('disable')}>Disable saved personalization</button>
+          <button type="button" className="danger" onClick={()=>setErase('delete')}>Delete saved profile</button>
+        </>}
+      </div>
       </fieldset>
-    </form>}<p role="status">{message}</p>
+    </form>}{message && <p role="status">{message}</p>}
   </section>
 }

@@ -47,9 +47,9 @@ export function PrivacyControls({ profile, onSave }: {
       <div className="actions">
         <button className="primary" type="submit">Save preferences</button>
         <button className="secondary" type="button" onClick={() => clear('Personalization disabled. Guest mode is active.')}>Disable personalization</button>
-        <button className="secondary" type="button" onClick={() => clear('Preview profile deleted.')}>Delete profile</button>
+        <button className="danger" type="button" onClick={() => clear('Preview profile deleted.')}>Delete profile</button>
       </div>
     </>}
-    <p role="status">{message}</p>
+    {message && <p role="status">{message}</p>}
   </form>
 }

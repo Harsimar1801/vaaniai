@@ -9,7 +9,7 @@ test('landing, section navigation and responsive preview entry', async ({ page }
   await expect(page.getByRole('main')).toBeFocused()
   await page.getByRole('navigation').getByRole('link', { name: 'How it works' }).click()
   await expect(page).toHaveURL(/#how$/)
-  await expect(page.getByRole('heading', { name: 'Start with a question.' })).toBeInViewport()
+  await expect(page.getByRole('heading', { name: 'Just speak. Vaani takes it from there.' })).toBeInViewport()
   await page.getByRole('link', { name: 'Try preview' }).scrollIntoViewIfNeeded()
   await page.evaluate(() => window.scrollTo(0, 0))
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(await page.evaluate(() => innerWidth))
