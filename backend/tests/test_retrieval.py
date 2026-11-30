@@ -96,6 +96,11 @@ def test_chat_retrieval_transport_and_missing_key():
         assert [e["type"] for e in events] == ["started","sources","delta","done"]
         assert events[1]["generation_id"] == request["generation_id"]
         assert events[1]["sources"][0]["provider"] == "Open-Meteo"
+        request["generation_id"] = str(uuid4())
+        streamed = client.post("/api/v1/chat", json=request, headers={"X-Vaani-Progress":"1"})
+        items = [json.loads(line) for line in streamed.text.splitlines()]
+        assert [e["type"] for e in items] == ["started","progress","sources","delta","done"]
+        assert items[1]["code"] == "searching" and items[1]["generation_id"] == request["generation_id"]
 
 
 @pytest.mark.skipif(os.getenv("RUN_WEATHER_LIVE") != "1",reason="Requires opt-in for Open-Meteo noncommercial access")

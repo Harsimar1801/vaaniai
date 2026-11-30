@@ -30,6 +30,42 @@ class Cache:
         return True
 
 
+@pytest.mark.parametrize("spoken,alternate,mapped", [
+    ("Kaatpaadi, Velur", "Katpadi, Vellore", "Katpadi, Vellore, Tamil Nadu, India"),
+    ("Vaylore, Tamil Nadu", "Vellore, Tamil Nadu", "Vellore, Tamil Nadu, India"),
+    ("Velacheri, Chinnai", "Velachery, Chennai", "Velachery, Chennai, Tamil Nadu, India"),
+    ("चेन्नई", "Chennai", "Chennai, Tamil Nadu, India"),
+    ("वेला छेरी, चेन्नई के पास।", "Velachery, Chennai", "Velachery, Chennai, Tamil Nadu, India"),
+    ("Kaylambakkum", "Kelambakkam", "Kelambakkam, Chengalpattu, Tamil Nadu, India"),
+    ("Katpaadi Junction, Velur", "Katpadi Junction, Vellore", "Katpadi Junction, Vellore, Tamil Nadu, India"),
+])
+def test_spoken_locality_variant_still_requires_confirmation(spoken, alternate, mapped):
+    from unittest.mock import AsyncMock
+    from app.location.geocoding import lookup, spelling_suggestion
+    geo = AsyncMock()
+    place = Place(display_name=mapped, coordinates=Coordinates(latitude=13, longitude=80))
+    geo.search_india.side_effect = [[Place(display_name="Unrelated city, India", coordinates=place.coordinates)], [place]]
+    assert spelling_suggestion(spoken) == alternate
+    result = asyncio.run(lookup(geo, spoken, "spoken", india=True))
+    assert [call.args[0] for call in geo.search_india.await_args_list] == [spoken, alternate]
+    assert result.status == "choose" and result.query == spoken and result.candidates == [place]
+
+
+def test_rank_fuzzy_locality_and_require_district():
+    from app.location.geocoding import rank_spoken
+    point = Coordinates(latitude=13, longitude=80)
+    right = Place(display_name="Katpadi, Vellore, Tamil Nadu, India", coordinates=point)
+    wrong = Place(display_name="Katpadi, Other District, India", coordinates=point)
+    assert rank_spoken("Kaatpaadi, Velur", [wrong, right]) == [right]
+    assert rank_spoken("Kaatpaadi, Other District", [right, wrong]) == [wrong]
+
+
+def test_spoken_pin_with_devanagari_digits():
+    from app.location.geocoding import indian_pin
+    assert indian_pin("पिन कोड ६०० ०४२।") == "600042"
+    assert indian_pin("Chennai 600042") is None
+
+
 def test_nominatim_mapping_caching_and_rate_limit():
     calls = []
 
@@ -69,6 +105,27 @@ def test_provider_429_blocks_subsequent_uncached_requests():
                     await geo.search(query)
                 assert error.value.code == "rate_limited"
             assert len(calls) == 1
+
+    asyncio.run(run())
+
+
+def test_bounded_hospital_fallback_filters_and_caches_map_evidence():
+    def handler(request):
+        assert request.url.params["q"] == "[hospital]" and request.url.params["bounded"] == "1"
+        hospital = dict(name="Fixture Hospital", display_name="Fixture Hospital, Fixture City",
+                        osm_type="way", osm_id=42, category="amenity", type="hospital", lat=13, lon=80)
+        return httpx.Response(200, json=[hospital, {**hospital, "type":"pharmacy"},
+                                         {**hospital, "lat":18}, None])
+
+    async def run():
+        async with httpx.AsyncClient(transport=httpx.MockTransport(handler)) as client:
+            geo = Nominatim("https://location.example", "Fixture", client, Cache())
+            point = Coordinates(latitude=13, longitude=80)
+            rows = await geo.nearby_hospitals(point, 5)
+            assert len(rows) == 1 and rows[0].business_id == "osm:way:42"
+            assert rows[0].distance_km == 0 and rows[0].phone is None
+            assert rows[0].field_sources["name"] == ["https://www.openstreetmap.org/way/42"]
+            assert await geo.nearby_hospitals(point, 5) == rows
 
     asyncio.run(run())
 
@@ -178,3 +235,15 @@ def test_location_change_fences_inflight_turn():
         client.portal.call(release.set)
         pending.result(timeout=3)
         assert client.get(path).json()["radius_km"] == 25
+
+
+@pytest.mark.parametrize("spoken", ["Cut Paddy, Well Lord.", "Cut padi, well load."])
+def test_geonames_recovers_synthetic_telephone_transcription(spoken):
+    from app.location.geocoding import spelling_suggestion
+    assert spelling_suggestion(spoken) == "Katpadi, Vellore"
+
+
+def test_missing_pause_between_locality_and_district():
+    from app.location.geocoding import qualified_spelling
+    assert qualified_spelling("Cut Paddy Well Lord") == "Katpadi, Vellore"
+    assert qualified_spelling("What is the capital of Italy?") is None

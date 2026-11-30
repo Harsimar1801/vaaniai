@@ -103,7 +103,7 @@ async def revise_location(session_id: UUID, change: LocationChange, request: Req
         if updated.current and updated.current.coordinates and latest.context.task.business_category:
             async with state.sessions.turn(session_id) as session:
                 if session.context.location.revision == updated.revision and session.context.task.business_category:
-                    await discover(session.context, state.business_providers, getattr(state, 'web_search', None), state.geocoder)
+                    await discover(session.context, state.business_providers, getattr(state, 'web_search', None), state.geocoder, session.language)
         return updated
     except ProviderError as exc:
         raise location_error(exc) from None

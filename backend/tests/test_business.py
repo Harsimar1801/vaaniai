@@ -145,3 +145,46 @@ def test_chat_and_location_refresh_share_one_snapshot():
         context = client.get(base).json()["context"]
         assert context["selected_business"] is None
         assert context["task"]["budget_inr"] == 200 and context["task"]["product_or_device"] == "Fixture phone"
+
+
+def test_hospital_clarification_and_emergency():
+    from app.api.chat import emergency_reply
+    ctx = Context(task=Task(business_category="hospital"))
+    text = asyncio.run(discover(ctx, [], language="hi-IN"))
+    assert "शहर" in text and not ctx.results
+    assert "112" in emergency_reply("मुझे एंबुलेंस चाहिए","hi-IN")
+    assert not emergency_reply("पास में अस्पताल कहाँ है?","hi-IN")
+
+
+def test_hindi_pause_preserves_one_utterance():
+    from app.telephony.media import Segments
+    vad = Segments(16000,10)
+    sound = bytes([0,16])*1600
+    mixed = sound + bytes(22400) + sound + bytes(25600)
+    assert [kind for kind,_ in vad.push(mixed,silence_frames=40)] == ["onset","utterance"]
+
+
+def test_source_retry_announced_only_while_attempting_another_provider():
+    from contextlib import asynccontextmanager
+    from app.api.chat import business_detail
+
+    async def run():
+        stages = []
+        @asynccontextmanager
+        async def stage(name):
+            stages.append(name)
+            yield
+        ctx = Context(task=Task(business_category="hospital"))
+        primary, fallback = AsyncMock(), AsyncMock()
+        primary.search.side_effect = ProviderError("timeout", "The map provider timed out.")
+        row = mapped(fictional(777)).model_copy(update={"category": "hospital"})
+        fallback.nearby_hospitals.return_value = [row]
+        await discover(ctx, [primary], geocoder=fallback, stage=stage)
+        assert stages == []
+        ctx.location.current = Location(source="gps", display_name="Test point", coordinates=POINT, confirmed=True)
+        await discover(ctx, [primary], geocoder=fallback, stage=stage)
+        assert stages == ["business_search", "retry_source"]
+        assert row.name in ctx.business_status
+        assert "verified" in business_detail(row, "opening_hours", "en-IN")
+        assert "straight-line distance" in business_detail(row, "distance_km", "en-IN")
+    asyncio.run(run())

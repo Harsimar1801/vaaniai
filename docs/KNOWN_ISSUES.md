@@ -1,5 +1,9 @@
 # Known issues and evidence needed
 
+## Handset speech and progress
+
+The last handset trace captured stage timings and a sequence validation failure. Original audio and words are unavailable. Synthetic telephone audio reproduced Whisper splitting locality names into ordinary words and Groq treating a place-only reply as unclear or a topic change. The map candidate still requires spoken confirmation. Handset accents, noise and audibility require manual validation. Provider availability and the operator’s absolute call-duration limit still apply.
+
 ## Phase 13C
 
 Check Voicebot entitlement, caller PIN behavior, dynamic Connect authentication, second-leg duration and tariff in the account. Phone profile and forwarding command phrases currently use English. Website and phone identities are independent. Lost phone PINs have no recovery workflow. Web excerpts retain the source language. Web-only candidate admission requires an exact mapped name, and published branch-specific evidence can be sparse. The regional Azure catalogue confirms voice availability; handset pronunciation and synthesis still require live testing.

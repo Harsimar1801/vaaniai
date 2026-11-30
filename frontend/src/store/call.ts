@@ -1,6 +1,6 @@
 import type { Language } from '../components/LanguageSelect'
 
-export const phases = ['connecting', 'listening', 'processing', 'searching', 'speaking', 'disconnected'] as const
+export const phases = ['connecting', 'listening', 'processing', 'searching', 'verifying', 'speaking', 'disconnected'] as const
 export type Phase = typeof phases[number]
 
 export type Call = {
@@ -33,10 +33,10 @@ export function startCall(language: Language, now: number): Call {
 
 const nextPhase = {
   connecting: 'listening', listening: 'listening', processing: 'searching',
-  searching: 'speaking', speaking: 'listening', disconnected: 'disconnected',
+  verifying: 'speaking', searching: 'speaking', speaking: 'listening', disconnected: 'disconnected',
 } as const
 
-export const phaseDelay = { connecting: 900, processing: 700, searching: 850, speaking: 2400 }
+export const phaseDelay = { connecting: 900, processing: 700, searching: 850, verifying: 700, speaking: 2400 }
 
 export function callReducer(call: Call, event: Event): Call {
   if (event.type === 'start') return { ...startCall(call.language, event.now), revision: call.revision + 1 }

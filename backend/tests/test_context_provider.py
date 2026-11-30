@@ -31,3 +31,18 @@ def test_classifier_validates_partial_update(patch, valid):
                 assert failure.value.code == "invalid_context"
 
     asyncio.run(run())
+
+
+def test_spoken_place_keeps_heard_form_and_discards_added_city():
+    async def run():
+        def mocked(request):
+            content = json.dumps({"kind":"place", "query":"Kaylambakkum, Chennai",
+                                  "alternate":"Kelambakkam, Chennai"})
+            return httpx.Response(200, json={"choices":[{"message":{"content":content}}]})
+
+        async with httpx.AsyncClient(base_url="https://groq.example/", transport=httpx.MockTransport(mocked)) as client:
+            provider = GroqProvider(Settings(postgres_password="test", groq_api_key="test"), client)
+            result = await provider.spoken_place("Kaylambakkum")
+            assert result.query == "Kaylambakkum" and result.alternate is None
+
+    asyncio.run(run())

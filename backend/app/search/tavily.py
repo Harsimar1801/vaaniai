@@ -1,5 +1,6 @@
 """Basic search, with a shared Redis credit ceiling and expiring evidence cache."""
 import asyncio
+from contextlib import nullcontext
 import hashlib
 import re
 from datetime import datetime, timezone
@@ -99,7 +100,7 @@ class Tavily(SearchProvider):
                                             "coordinates":[map_url],"distance_km":[map_url]})]
         return []
 
-    async def enrich(self, rows, task, location):
+    async def enrich(self, rows, task, location, *, stage=lambda name: nullcontext()):
         """Attach branch-specific evidence from a mapped business's listed website."""
         place = location.locality or location.city
         if not place and location.source != "gps":
@@ -109,7 +110,8 @@ class Tavily(SearchProvider):
             return
         terms = [task.product_or_device, task.required_service or task.business_category, place,
                  " OR ".join(row.name for row in targets)]
-        evidence = await self.search(SearchQuery(query=" ".join(filter(None, terms))[:400], limit=5))
+        async with stage("verification"):
+            evidence = await self.search(SearchQuery(query=" ".join(filter(None, terms))[:400], limit=5))
         for row in targets:
             host = (urlsplit(row.website).hostname or "").removeprefix("www.")
             for source in evidence:

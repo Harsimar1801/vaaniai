@@ -1,5 +1,5 @@
 import asyncio
-from contextlib import aclosing, suppress
+from contextlib import aclosing, asynccontextmanager, suppress
 from typing import Literal
 from uuid import UUID, uuid4
 
@@ -37,7 +37,7 @@ class VoiceEvent(Envelope):
     sources: list[Source] | None = None
     profile_command: dict[str, str | None] | None = None
     type: Literal["profile", "session_started", "audio_received", "speech_started", "speech_ended", "transcription",
-                  "processing", "sources", "ai_response", "speaking", "error", "session_ended"]
+                  "processing", "searching", "verifying", "sources", "ai_response", "speaking", "error", "session_ended"]
     generation_id: UUID
     text: str | None = None
     code: str | None = None
@@ -104,7 +104,15 @@ async def voice(socket: WebSocket):
                                   result_snapshot_id=turn.result_snapshot_id,
                                   previous_generation=turn.previous_generation, played_chars=turn.played_chars,
                                   voice_reply=True, language=language, messages=[Message(role="user", content=text)])
-            async with aclosing(events(state, request, token, location_source="spoken")) as stream:
+            @asynccontextmanager
+            async def progress(name):
+                phase = {"business_search":"searching", "retry_source":"searching", "live_search":"searching",
+                         "verification":"verifying"}.get(name)
+                if phase and owner.token == token:
+                    await send(phase, generation)
+                yield
+
+            async with aclosing(events(state, request, token, location_source="spoken", stage=progress)) as stream:
                 async for event in stream:
                     if owner.token != token:
                         return

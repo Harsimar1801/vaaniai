@@ -34,7 +34,7 @@ class Recognition(BaseModel):
 
 class STTProvider(ABC):
     @abstractmethod
-    async def transcribe(self, pcm: bytearray, language: Language, auto_detect: bool) -> Recognition:
+    async def transcribe(self, pcm: bytearray, language: Language, auto_detect: bool, *, prompt: str | None = None) -> Recognition:
         """Transcribe one completed mono PCM16 segment."""
 
 
@@ -54,7 +54,7 @@ class GroqWhisper(STTProvider):
         self.settings = settings
         self.client = client
 
-    async def transcribe(self, pcm, language, auto_detect):
+    async def transcribe(self, pcm, language, auto_detect, *, prompt=None):
         key = self.settings.groq_api_key.get_secret_value().strip()
         if not key:
             raise ProviderError("missing_api_key", "Voice requires GROQ_API_KEY on the server.")
@@ -62,6 +62,8 @@ class GroqWhisper(STTProvider):
         if model not in {"whisper-large-v3-turbo", "whisper-large-v3"}:
             raise ProviderError("unsupported_model", "Configure a verified Groq Whisper model.")
         fields = {"model": model, "response_format": "verbose_json"}
+        if prompt:
+            fields["prompt"] = prompt
         if not auto_detect and language != "hinglish":
             fields["language"] = language.split("-")[0]
         try:

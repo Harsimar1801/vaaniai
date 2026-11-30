@@ -129,3 +129,8 @@ GET /api/v1/readiness returns a flat map of service names to human-readable stat
 ## Phase 13A
 
 The optional telephone service exposes only WS /ws/telephony/exotel on port 8013. The browser backend reports configured_unverified and incoming=null when Exotel is selected. This reports configuration, not carrier acceptance. [Authentication, format and events](EXOTEL_INTEGRATION.md).
+
+
+## Voice progress
+
+The live voice WebSocket emits generation-scoped `searching` and `verifying` events during retrieval and source checks. Clients still receive `processing` during recognition. The live call’s typed fallback opts in with the `X-Vaani-Progress: 1` header on HTTP chat. Its NDJSON stream includes `type=progress` and a `code` of `searching` or `verifying`. The location panel shows lookup activity for its pending HTTP request. Telephone progress playback uses opaque marks prefixed with `progress-` and never contributes to the answer delivery receipt.

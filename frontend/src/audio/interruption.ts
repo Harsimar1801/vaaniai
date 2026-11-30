@@ -14,6 +14,7 @@ export class InterruptionController {
   id = ''
   version = 0
   playing = false
+  awaitingResponse = false
   receipt?: { previous_generation: string; played_chars: number }
   private played = 0
   private hasResponse = false
@@ -22,6 +23,7 @@ export class InterruptionController {
   constructor(private tts: TTSProvider) {}
 
   begin() {
+    this.awaitingResponse = true
     this.version++
     this.id = crypto.randomUUID()
     this.abort = new AbortController()
@@ -41,6 +43,7 @@ export class InterruptionController {
     this.tts.cancel()
     if (this.playing) measureVoice('onset-to-stop', onset)
     this.playing = false
+    this.awaitingResponse = false
     this.played = 0
     this.hasResponse = false
     this.abort?.abort()

@@ -19,6 +19,7 @@ FILTERS = {
     "phone_repair": ['["shop"="mobile_phone"]["repair"="yes"]', '["repair"="mobile_phone"]'],
     "computer_repair": ['["shop"="computer"]["repair"="yes"]', '["repair"="computer"]'],
     "bicycle_repair": ['["service:bicycle:repair"="yes"]["shop"="bicycle"]'],
+    "hospital": ['["amenity"="hospital"]', '["healthcare"="hospital"]'],
     "car_repair": ['["shop"="car_repair"]'], "pharmacy": ['["amenity"="pharmacy"]'],
     "cafe": ['["amenity"="cafe"]'], "bakery": ['["shop"="bakery"]'],
     "electrician": ['["craft"="electrician"]'], "plumber": ['["craft"="plumber"]'],

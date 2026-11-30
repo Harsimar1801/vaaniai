@@ -12,6 +12,12 @@ Radius = Annotated[float, Field(ge=1, le=50)]
 LookupStatus = Literal["choose", "unknown", "unavailable", "rate_limited", "review"]
 
 
+class SpokenPlace(Envelope):
+    kind: Literal["place", "unclear", "other"]
+    query: PlaceQuery | None = None
+    alternate: PlaceQuery | None = None
+
+
 class Coordinates(Envelope):
     latitude: float = Field(ge=-90, le=90)
     longitude: float = Field(ge=-180, le=180)

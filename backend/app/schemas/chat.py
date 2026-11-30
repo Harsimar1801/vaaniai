@@ -54,7 +54,7 @@ class Cancel(Envelope):
 class ChatEvent(Envelope):
     sources: list[Source] | None = None
     profile_command: dict[str, str | None] | None = None
-    type: Literal["started", "profile", "sources", "delta", "done", "cancelled", "error"]
+    type: Literal["started", "progress", "profile", "sources", "delta", "done", "cancelled", "error"]
     request_id: UUID | None = None
     generation_id: UUID | None = None
     text: str | None = None

@@ -124,7 +124,7 @@ export function LiveCall({ language: initialLanguage, savedLocality }: { languag
         <div className="wave-stage">
           <VoiceOrb state={call.phase} />
           <strong className="phase" role="status">{call.phase === 'listening' && !mic ? 'Text available' :
-            call.muted && call.phase === 'listening' ? 'Microphone muted' : call.phase}</strong>
+            call.muted && call.phase === 'listening' ? 'Microphone muted' : call.phase === 'processing' ? 'Understanding' : call.phase}</strong>
           <p className="phase-helper">Pause briefly after your question. Vaani sends each completed phrase to Groq and keeps audio in temporary memory.</p>
         </div>
         {(session.error || notice) && <p role="status">{session.error || notice}</p>}

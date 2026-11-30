@@ -11,7 +11,7 @@ import { BrowserTTS, type TTSProvider } from './tts'
 type VoiceEvent = {
   profile_command?: ProfileCommand
   type: 'profile' | 'session_started' | 'audio_received' | 'speech_started' | 'speech_ended' | 'processing' |
-    'sources' | 'transcription' | 'ai_response' | 'speaking' | 'error' | 'session_ended'
+    'searching' | 'verifying' | 'sources' | 'transcription' | 'ai_response' | 'speaking' | 'error' | 'session_ended'
   generation_id: string
   text?: string
   sources?: Source[]
@@ -89,7 +89,7 @@ export class VoiceCall {
         this.ui.notice('Allow microphone access to speak, or type below.')
         try {
           await microphone.start(frame => {
-            if (this.socket === socket && !this.muted) this.segmenter.push(frame, this.turns.playing)
+            if (this.socket === socket && !this.muted) this.segmenter.push(frame, this.turns.playing || this.turns.awaitingResponse)
           }, () => this.disconnect('Microphone disconnected. Reconnect or type below.'))
           if (this.socket !== socket) return
           microphone.mute(this.muted)
@@ -115,9 +115,11 @@ export class VoiceCall {
       }
       if (event.type === 'error') {
         this.ui.refreshLocation?.()
-        this.ui.notice(event.text || 'Voice request failed.')
+        this.turns.awaitingResponse = false
+      this.ui.notice(event.text || 'Voice request failed.')
         this.ui.phase('listening')
       } else if (event.type === 'processing') this.ui.phase('processing')
+      else if (event.type === 'searching' || event.type === 'verifying') this.ui.phase(event.type)
       else if (event.type === 'transcription') {
         measureVoice('end-to-transcription', this.endedAt)
         this.transcribedAt = performance.now()
@@ -153,10 +155,13 @@ export class VoiceCall {
     const voice = voices.find(v => v.voiceURI === this.voiceURI) ?? voices[0]
     if (!voice) {
       this.ui.notice('No matching device voice is available. Read the reply below.')
+      this.turns.awaitingResponse = false
       this.ui.phase('listening')
       return
     }
     const generation = this.generation
+    this.turns.playing = true
+    this.turns.awaitingResponse = false
     this.tts.speak(this.answer, voice, () => {
       if (generation !== this.generation) return
       this.turns.playing = true
@@ -185,7 +190,7 @@ export class VoiceCall {
       await streamChat({ result_snapshot_id: this.ui.resultSnapshot?.(), voice_reply: true, ...this.turns.receipt, session_id: this.id, generation_id: this.generation, request_id: crypto.randomUUID(),
         language: this.language, messages: [{ role: 'user', content: text }] }, controller.signal, delta => {
         if (!controller.signal.aborted) { this.turns.delivered(); this.responseAt ??= performance.now(); this.answer += delta; this.ui.caption(text, this.answer) }
-      }, items => { if (!controller.signal.aborted) this.ui.sources?.(items) })
+      }, items => { if (!controller.signal.aborted) this.ui.sources?.(items) }, phase => { if (!controller.signal.aborted) this.ui.phase(phase) })
       if (!controller.signal.aborted) {
         this.ui.refreshLocation?.()
         this.play()
@@ -193,6 +198,7 @@ export class VoiceCall {
     } catch (error) {
       if (!controller.signal.aborted) {
         this.ui.refreshLocation?.()
+        this.turns.awaitingResponse = false
         this.ui.notice(error instanceof Error ? error.message : 'Could not send message.')
         this.ui.phase('listening')
       }

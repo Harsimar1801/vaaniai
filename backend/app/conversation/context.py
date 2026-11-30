@@ -11,7 +11,7 @@ Label = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, ma
 Amount = Annotated[float, Field(ge=0, allow_inf_nan=False)]
 
 
-Category = Literal["phone_repair", "computer_repair", "bicycle_repair", "car_repair", "pharmacy", "cafe", "bakery", "electrician", "plumber"]
+Category = Literal["phone_repair", "computer_repair", "bicycle_repair", "car_repair", "hospital", "pharmacy", "cafe", "bakery", "electrician", "plumber"]
 
 
 class Task(Envelope):
@@ -54,6 +54,7 @@ class Business(Envelope):
 class Decision(Envelope):
     retrieval: Literal["none", "current_weather", "business", "more_businesses", "unsupported_live"] = "none"
     kind: Literal["new_task", "modify", "clarification", "reference", "cancel", "follow_up"]
+    detail: Literal["address", "phone", "distance_km", "opening_hours", "price_inr", "availability", "rating"] | None = None
     patch: Task = Field(default_factory=Task)
     reference: Literal["first", "second", "cheapest", "nearest", "another"] | None = None
 

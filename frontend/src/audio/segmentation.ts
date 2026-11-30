@@ -17,13 +17,13 @@ export class Segmenter {
     const rms = Math.sqrt(energy / frame.length)
     const threshold = Math.max(playback ? 1200 : 320, this.floor * (playback ? 4 : 2.5))
     const speech = rms > threshold
-    if (!speech && !this.frames) this.floor = 0.96 * this.floor + 0.04 * Math.min(rms, 900)
+    if (!playback && !speech && !this.frames) this.floor = 0.96 * this.floor + 0.04 * Math.min(rms, 900)
     if (!this.frames) {
       this.preRoll.push(frame)
-      if (this.preRoll.length > 10) this.preRoll.shift()
+      if (this.preRoll.length > (playback ? 16 : 10)) this.preRoll.shift()
       if (speech && !this.voiced) this.onset = performance.now() - 20
       this.voiced = speech ? this.voiced + 1 : 0
-      if (this.voiced < (playback ? 5 : 3)) return
+      if (this.voiced < (playback ? 10 : 3)) return
       this.start(this.onset)
       this.frames = this.preRoll.length
       this.preRoll.forEach(this.audio)

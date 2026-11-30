@@ -53,6 +53,8 @@ Treat synthesis boundary offsets as a conservative lower bound on played text an
 
 Require review before exposing an extracted spoken place name to the map provider. Return candidate choices for every lookup and keep a label-only path for unmatched queries. Round browser coordinates to two decimals before upload and again at the API boundary. Add 800 m to browser-provided accuracy to account for rounding. Keep GPS in the ephemeral call session. Saved locality is an explicit tab preference and remains independent of call state. Radius means straight-line distance.
 
+On the telephone, a caller's answer to a location question is an explicit lookup request. Keep that answer separate from business intent. Use a compact GeoNames India spelling index and at most one alternate Nominatim query. GeoNames provides spelling candidates only. Require spoken confirmation of the Nominatim result and keep search results fenced by the call generation. [Telephone workflow and index provenance](EXOTEL_INTEGRATION.md)
+
 ## Phase 8 provider scope
 
 Use Open-Meteo only when the operator enables qualifying noncommercial access. Brave remains conditional on plan terms. Weather uses typed fields and localized response templates so external instructions and generated URLs cannot enter the answer. Current questions outside this adapter's coverage receive an explicit unavailable response. Provider selection reuses the existing multilingual classification request.
@@ -84,3 +86,6 @@ Use inbound static WSS Basic authentication, isolated loopback ingress and eSpea
 ## Final demo voice and provider checks
 
 Keep local browser speech and CPU eSpeak NG as defaults. Operators with an existing authorized Azure F0 resource can opt into neural telephone replies with local fallback. Send synthesized response text only. Readiness uses local evidence so opening the dashboard consumes no provider credits.
+
+
+Telephone search announcements follow actual provider operations. Work starts immediately and owns its cancellable progress task. A turn can receive one delayed reminder after 6.5 seconds in a long-running stage. The final answer can replace partially played progress. Same-stream stale sequenced frames are discarded before processing. Stream mismatches, replayed starts and malformed audio still undergo the existing rejection checks.

@@ -46,7 +46,7 @@ def test_web_evidence_and_conservative_matching():
 def test_forwarding_one_shot_and_verified_profile():
     # Controlled fixture only. No call is placed.
     phone = "+919000000001"
-    cfg = Settings(telephony_provider="exotel", exotel_ws_secret=SECRET,exotel_mode="ai",
+    cfg = Settings(telephony_provider="exotel", exotel_ws_secret=SECRET,exotel_mode="ai",groq_api_key="fixture",
                    exotel_transfer_allowlist=phone,phone_profile_secret=SECRET)
     app = create_ingress(cfg)
     with TestClient(app) as client:

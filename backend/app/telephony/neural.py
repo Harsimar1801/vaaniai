@@ -26,8 +26,10 @@ def telephone_voice(settings):
                         content=ssml.encode())
                     response.raise_for_status()
                     if response.content and len(response.content)%2==0:
+                        logger.info("telephone_synthesis provider=azure locale=%s",locale)
                         return response.content
             except httpx.HTTPError:
                 logger.warning("telephone_neural_tts_unavailable")
+        logger.info("telephone_synthesis provider=espeak")
         return await synthesize(text,language,rate)
     return speak

@@ -61,7 +61,7 @@ export function LiveLocation({ session, savedLocality, refresh, onChange, onUpda
     const version = ++revision.current
     onChange()
     setBusy(true)
-    setNotice('')
+    setNotice(fields.action === 'lookup' ? 'Finding location…' : '')
     try {
       const response = await fetch(endpoint, {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
@@ -77,7 +77,7 @@ export function LiveLocation({ session, savedLocality, refresh, onChange, onUpda
         throw new Error()
       } else {
         const current = await response.json() as LocationState
-        if (version === revision.current) { setState(current); onUpdated?.() }
+        if (version === revision.current) { setState(current); setNotice(''); onUpdated?.() }
       }
     } catch {
       if (version === revision.current) setNotice('Could not update the location. Try again.')
