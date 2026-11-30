@@ -1,0 +1,17 @@
+services:
+  backend-test:
+    build:
+      context: ./backend
+      target: test
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-vaani}
+      POSTGRES_USER: ${POSTGRES_USER:-vaani}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-vaani-local-dev}
+      RUN_CONNECTIVITY_TESTS: "1"
+    networks: [data]
+  frontend-test:
+    build:
+      context: .
+      dockerfile: frontend/Dockerfile
+      target: test
+    network_mode: none

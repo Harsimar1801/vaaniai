@@ -1,0 +1,112 @@
+name: vaani
+x-health: &health
+  interval: 10s
+  timeout: 5s
+  retries: 6
+  start_period: 10s
+
+services:
+  postgres:
+    image: postgres:16.11-alpine
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-vaani}
+      POSTGRES_USER: ${POSTGRES_USER:-vaani}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-vaani-local-dev}
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    networks: [data]
+    healthcheck:
+      <<: *health
+      test: ["CMD-SHELL", "pg_isready -U \"$$POSTGRES_USER\" -d \"$$POSTGRES_DB\""]
+  redis:
+    image: redis:7.4.7-alpine
+    command: ["redis-server", "--save", "", "--appendonly", "no"]
+    tmpfs: [/data]
+    networks: [data]
+    healthcheck:
+      <<: *health
+      test: ["CMD", "redis-cli", "ping"]
+  backend:
+    build:
+      context: ./backend
+      target: runtime
+    environment: &backend_env
+      POSTGRES_DB: ${POSTGRES_DB:-vaani}
+      POSTGRES_USER: ${POSTGRES_USER:-vaani}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-vaani-local-dev}
+      TELEPHONY_PROVIDER: ${TELEPHONY_PROVIDER:-}
+      TELEPHONY_TTS_PROVIDER: ${TELEPHONY_TTS_PROVIDER:-espeak-ng}
+      EXOTEL_TRANSFER_CONFIGURED: ${EXOTEL_TRANSFER_ALLOWLIST:+true}
+      EXOTEL_SECRET_PRESENT: ${EXOTEL_WS_SECRET:+true}
+      AZURE_SPEECH_CONFIGURED_KEY: ${AZURE_SPEECH_KEY:+true}
+      AZURE_SPEECH_CONFIGURED_REGION: ${AZURE_SPEECH_REGION:+true}
+      EXOTEL_MODE: ${EXOTEL_MODE:-diagnostic}
+      OPEN_METEO_ENABLED: ${OPEN_METEO_ENABLED:-false}
+      TAVILY_API_KEY: ${TAVILY_API_KEY:-}
+      OVERPASS_URL: ${OVERPASS_URL-https://overpass-api.de/api/interpreter}
+      NOMINATIM_URL: ${NOMINATIM_URL:-}
+      OSM_USER_AGENT: ${OSM_USER_AGENT:-}
+      CORS_ORIGINS: '${CORS_ORIGINS:-["http://localhost:3000","http://127.0.0.1:3000"]}'
+      PROBE_TIMEOUT_SECONDS: ${PROBE_TIMEOUT_SECONDS:-2}
+      SESSION_IDLE_SECONDS: ${SESSION_IDLE_SECONDS:-900}
+      SESSION_ABSOLUTE_SECONDS: ${SESSION_ABSOLUTE_SECONDS:-3600}
+      AI_PROVIDER: ${AI_PROVIDER:-groq}
+      GROQ_API_KEY: ${GROQ_API_KEY:-}
+      WISPR_ENABLED: ${WISPR_ENABLED:-true}
+      WISPR_INTEGRATION_MODE: ${WISPR_INTEGRATION_MODE:-host_dictation}
+      STT_PROVIDER: ${STT_PROVIDER:-groq}
+      GROQ_STT_MODEL: ${GROQ_STT_MODEL:-whisper-large-v3-turbo}
+      GROQ_LLM_MODEL: ${GROQ_LLM_MODEL:-openai/gpt-oss-20b}
+      GROQ_FALLBACK_MODEL: ${GROQ_FALLBACK_MODEL:-}
+      GROQ_TIMEOUT_SECONDS: ${GROQ_TIMEOUT_SECONDS:-25}
+    ports: ["127.0.0.1:8000:8000"]
+    networks: [web, data]
+    depends_on:
+      postgres: {condition: service_healthy}
+      redis: {condition: service_healthy}
+    healthcheck:
+      <<: *health
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/v1/status', timeout=4)"]
+  telephone:
+    profiles: [telephone]
+    build: {context: ./backend, target: telephone}
+    command: ["uvicorn","app.telephony.exotel:create_ingress","--factory","--host","0.0.0.0","--port","8013","--ws","websockets","--ws-max-size","140000","--ws-max-queue","4","--no-access-log","--log-level","warning"]
+    environment:
+      <<: *backend_env
+      AZURE_SPEECH_KEY: ${AZURE_SPEECH_KEY:-}
+      AZURE_SPEECH_REGION: ${AZURE_SPEECH_REGION:-}
+      PHONE_PROFILE_SECRET: ${PHONE_PROFILE_SECRET:-}
+      EXOTEL_TRANSFER_ALLOWLIST: ${EXOTEL_TRANSFER_ALLOWLIST:-}
+      EXOTEL_WS_SECRET: ${EXOTEL_WS_SECRET:-}
+      EXOTEL_ACCOUNT_SID: ${EXOTEL_ACCOUNT_SID:-}
+      TELEPHONY_TTS_PROVIDER: ${TELEPHONY_TTS_PROVIDER:-espeak-ng}
+      TELEPHONE_MAX_CALLS: ${TELEPHONE_MAX_CALLS:-1}
+      TELEPHONE_DURATION: ${TELEPHONE_DURATION:-120}
+      TELEPHONE_IDLE: ${TELEPHONE_IDLE:-25}
+      TELEPHONE_BUFFER_SECONDS: ${TELEPHONE_BUFFER_SECONDS:-10}
+      TELEPHONE_TURNS_PER_MINUTE: ${TELEPHONE_TURNS_PER_MINUTE:-5}
+    healthcheck:
+      <<: *health
+      test: ["CMD", "python", "-c", "import socket; socket.create_connection(('127.0.0.1', 8013), timeout=2).close()"]
+    ports: ["127.0.0.1:8013:8013"]
+    networks: [web, data]
+    depends_on:
+      backend: {condition: service_healthy}
+  frontend:
+    build:
+      context: .
+      dockerfile: frontend/Dockerfile
+      target: runtime
+    ports: ["127.0.0.1:3000:3000"]
+    networks: [web]
+    depends_on:
+      backend: {condition: service_healthy}
+    healthcheck:
+      <<: *health
+      test: ["CMD", "wget", "-q", "--spider", "http://127.0.0.1:3000/"]
+networks:
+  web: {}
+  data:
+    internal: true
+volumes:
+  postgres-data: {}

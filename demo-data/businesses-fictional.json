@@ -1,0 +1,5 @@
+[
+  {"type":"node","id":900000001,"lat":13.001,"lon":80.0,"tags":{"name":"Fictional Example Repairs","repair":"mobile_phone","addr:full":" 1   Fictional Lane ","addr:country":"IN","phone":"98765 43210"}},
+  {"type":"way","id":900000002,"center":{"lat":13.0011,"lon":80.0},"tags":{"name":"Fictional Example Repairs","repair":"mobile_phone","addr:full":"1 Fictional Lane","phone":"+91 98765 43210"}},
+  {"type":"node","id":900000003,"lat":13.01,"lon":80.0,"tags":{"name":"Fictional Second Repairs","repair":"mobile_phone"}}
+]
